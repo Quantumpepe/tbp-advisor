@@ -384,6 +384,19 @@ def inspect_token(chain, address):
                 out[name] = f.result()
             except Exception:
                 out[name] = {"error": "provider result unavailable"}
+    # ABI inspection is separate from provider security flags and source review.
+    source = out.get("verified_source") or {}
+    names = source.get("abi_functions") or []
+    role_names = [n for n in names if re.search(r"owner|admin|role|permission|mint|pause|blacklist|whitelist|tax|fee|upgrade", n, re.I)]
+    source["abi_privileged_function_candidates"] = role_names
+    source["abi_review_note"] = "Function names alone do not prove privileges or their absence. Source and inherited modifiers require review."
+    state = out.get("on_chain") or {}
+    if not state.get("error") and state.get("owner_call") is None and "getOwner" in names:
+        block = state.get("block")
+        if isinstance(block, int):
+            fallback = rpc(chain, [("eth_call", [{"to": address, "data": "0x893d20e8"}, hex(block)])])
+            if not fallback.get("error"):
+                state["get_owner_call"] = abi_address(fallback["results"][0])
     # Deterministic valuations: never relabel provider FDV or an assumed circulating supply.
     state = out.get("on_chain") or {}
     market = out.get("market") or {}
@@ -467,6 +480,8 @@ def evidence_footer(result, german=False):
         else:
             lines.append("totalSupply: " + value(chain.get("total_supply_tokens")))
             lines.append("owner(): " + value(chain.get("owner_call")))
+            if "get_owner_call" in chain:
+                lines.append("getOwner(): " + value(chain.get("get_owner_call")))
             burn = chain.get("token_burn_addresses") or {}
             lines.append(label("Token an dead-Adresse: ", "Tokens at dead address: ") + value(burn.get("dead_tokens")))
             lines.append(label("Token an Nulladresse: ", "Tokens at zero address: ") + value(burn.get("zero_tokens")))
@@ -513,6 +528,9 @@ def evidence_footer(result, german=False):
         lines.append(label("Quellcode-Abruf: ", "Source retrieval: ") + (label("Quelltext erhalten", "Source text received") if actual else label("kein Quelltext erhalten", "No source text received")) + " | " + value(source.get("source")))
         if source.get("error"):
             lines.append(str(source["error"]))
+        if source.get("abi_functions"):
+            candidates = source.get("abi_privileged_function_candidates") or []
+            lines.append(label("ABI-Funktionsnamen zur Rechteprüfung: ", "ABI function names for privilege review: ") + (", ".join(candidates) if candidates else label("keine namensbasierten Treffer (kein Sicherheitsnachweis)", "no name-based matches (not proof of safety)")))
         if source.get("source_truncated"):
             lines.append(label("Quellcode gekürzt.", "Source code truncated."))
     if chain or security or source:
