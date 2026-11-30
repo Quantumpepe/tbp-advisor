@@ -380,6 +380,69 @@ def execute_tool(name, arguments):
     finally:
         SLOTS.release()
 
+def evidence_footer(result, german=False):
+    """Render actual returned provenance and critical facts, independent of the model."""
+    if not isinstance(result, dict) or not isinstance(result.get("data"), dict):
+        return ""
+    data = result["data"]
+    de = german
+    def label(a, b):
+        return a if de else b
+    def value(v):
+        return str(v) if v is not None and v != "" else label("nicht ermittelt", "unknown")
+    lines = ["", "**" + label("Messdaten und Quellen", "Measured data and sources") + "**",
+             label("Abfrage (UTC): ", "Query (UTC): ") + value(result.get("checked_at_utc"))]
+    if result.get("cached"):
+        lines.append(label("Zwischengespeicherte Abfrage", "Cached query"))
+    chain = data.get("on_chain") or {}
+    if chain:
+        lines.append("RPC: " + value(chain.get("source")) + " | Block: " + value(chain.get("block")))
+        if chain.get("error"):
+            lines.append(label("RPC nicht verfügbar: ", "RPC unavailable: ") + str(chain["error"]))
+        else:
+            lines.append("totalSupply: " + value(chain.get("total_supply_tokens")))
+            lines.append("owner(): " + value(chain.get("owner_call")))
+            burn = chain.get("token_burn_addresses") or {}
+            lines.append(label("Token an dead-Adresse: ", "Tokens at dead address: ") + value(burn.get("dead_tokens")))
+            lines.append(label("Token an Nulladresse: ", "Tokens at zero address: ") + value(burn.get("zero_tokens")))
+            lines.append(label("Ausserhalb beider Adressen (nicht Circulating Supply): ", "Outside both addresses (not circulating supply): ") + value(burn.get("outside_these_addresses_tokens")))
+            lp = chain.get("configured_tbp_lp")
+            if isinstance(lp, dict):
+                lines.append(label("LP-Anteil an Burn-Adressen: ", "LP share at burn addresses: ") + value(lp.get("dead_plus_zero_percent")) + (" %" if lp.get("dead_plus_zero_percent") is not None else ""))
+                lines.append(label("LP-Pool: ", "LP pool: ") + value(lp.get("pool")))
+    market = data.get("market") or {}
+    if market:
+        for key, de_name, en_name in [
+            ("price_usd", "Preis USD", "Price USD"), ("liquidity_usd", "Pool-Liquidität USD", "Pool liquidity USD"),
+            ("volume_24h_usd", "24h-Volumen USD", "24h volume USD"), ("market_cap_reported", "Gemeldete Market Cap USD", "Reported market cap USD"),
+            ("fdv_reported", "FDV USD", "FDV USD")]:
+            if key in market:
+                source = (market.get("field_sources") or {}).get(key)
+                lines.append(label(de_name, en_name) + ": " + value(market[key]) + (" | " + source if source else ""))
+        for provider, error in (market.get("provider_errors") or {}).items():
+            lines.append(provider + ": " + str(error))
+        if market.get("error"):
+            lines.append(label("Marktdaten: ", "Market data: ") + str(market["error"]))
+        if market.get("source"):
+            lines.append(label("Marktdatenquelle: ", "Market source: ") + market["source"])
+    security = data.get("security") or {}
+    if security:
+        lines.append("GoPlus: " + value(security.get("source")) + (" | " + str(security["error"]) if security.get("error") else ""))
+        flags = security.get("flags") or {}
+        if flags:
+            lines.append("GoPlus flags (1=yes, 0=no, unknown=unverified): " + ", ".join(k + "=" + value(flags.get(k)) for k in ("is_mintable", "is_honeypot", "is_blacklisted", "hidden_owner", "can_take_back_ownership", "slippage_modifiable")))
+    source = data.get("verified_source") or {}
+    if source:
+        actual = bool(source.get("source_excerpt") or any((source.get("source_excerpts") or {}).values()))
+        lines.append(label("Quellcode-Abruf: ", "Source retrieval: ") + (label("Quelltext erhalten", "Source text received") if actual else label("kein Quelltext erhalten", "No source text received")) + " | " + value(source.get("source")))
+        if source.get("error"):
+            lines.append(str(source["error"]))
+        if source.get("source_truncated"):
+            lines.append(label("Quellcode gekürzt.", "Source code truncated."))
+    if chain or security or source:
+        lines.append(label("Keine vollständige Sicherheitsprüfung. Negative Anbieter-Flags belegen nicht die Abwesenheit von Risiken.", "Not a full security audit. Negative provider flags do not establish absence of risk."))
+    return "\n".join(lines)
+
 def tool(name, description, field):
     return {"type": "function", "function": {"name": name, "description": description,
             "parameters": {"type": "object", "properties": {
