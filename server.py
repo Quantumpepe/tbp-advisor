@@ -7,7 +7,7 @@ from collections import deque
 import requests
 from flask import Flask, request, jsonify
 from flask_cors import CORS
-from live_tools import TOOLS as LIVE_TOOLS, TOOL_INSTRUCTIONS, execute_tool as execute_live_tool
+from live_tools import TOOLS as LIVE_TOOLS, TOOL_INSTRUCTIONS, execute_tool as execute_live_tool, evidence_footer
 
 # =========================
 # CONFIG / LINKS / CONSTANTS
@@ -901,6 +901,7 @@ Output plain text with short paragraphs and optional bullets; do not output HTML
                 tools=LIVE_TOOLS, tool_choice="auto", parallel_tool_calls=False,
             )
             message = resp.choices[0].message
+            evidence = ""
             if message.tool_calls:
                 messages.append(message.model_dump(exclude_none=True))
                 for i, call in enumerate(message.tool_calls):
@@ -909,13 +910,16 @@ Output plain text with short paragraphs and optional bullets; do not output HTML
                         result = execute_live_tool(call.function.name, args) if i == 0 else {"error": "Only one live tool per answer; ask a follow-up."}
                     except (ValueError, TypeError, AttributeError):
                         result = {"error": "Invalid tool request"}
+                    if i == 0 and call.function.name == "inspect_token":
+                        evidence = evidence_footer(result, german=is_de(question))
                     messages.append({"role": "tool", "tool_call_id": call.id,
                                      "content": json.dumps(result, ensure_ascii=False)})
                 resp = client.chat.completions.create(
                     model=OPENAI_MODEL, messages=messages,
                     temperature=0.35, max_tokens=1800,
                 )
-            return (resp.choices[0].message.content or "").strip() or None
+            answer = (resp.choices[0].message.content or "").strip()
+            return (answer + ("\n\n" + evidence if evidence else "")).strip() or None
         except ImportError:
             import openai
             openai.api_key = OPENAI_API_KEY
