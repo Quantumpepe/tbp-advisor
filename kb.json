@@ -12,11 +12,22 @@
     }
   },
   "tokenomics": {
-    "total_supply": 190000000000,
-    "burned": 10000000000,
-    "owner_balance": 14000000000,
-    "lp_pool_tbps": 130000000000,
-    "notes": "Rest im Umlauf/anderen Wallets"
+    "snapshot_date": "2026-11-30",
+    "snapshot_polygon_block": 98242602,
+    "total_supply": 200000000000,
+    "dead_address_balance": 25000000000,
+    "zero_address_balance": 0,
+    "outside_burn_addresses": 175000000000,
+    "circulating_supply": null,
+    "owner_balance": null,
+    "notes": "Recorded live RPC report; recheck current chain state. Outside burn addresses is not verified circulating supply.",
+    "liquidity_position": {
+      "type": "SushiSwap V3 NFT",
+      "id": 13862,
+      "manager": "0xb7402ee99f0a008e461098ac3a27f4957df89a40",
+      "historical_transfer_tx": "0x6cd24c5c4f8376961e21aa892b966329c09d4fa7490e699e1ce26765459ddf1a",
+      "notes": "Historical transfer to dead address; verify current position and pool match. Does not prove all liquidity burned."
+    }
   },
   "nft": {
     "collection": "Coming soon- TBP Gold",
