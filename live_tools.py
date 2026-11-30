@@ -76,7 +76,12 @@ def abi_address(value):
 def token_amount(raw, decimals):
     if raw is None or decimals is None or not 0 <= decimals <= 255:
         return None
-    return str(Decimal(raw).scaleb(-decimals))
+    # Format integer units exactly, without Decimal's default 28-digit rounding.
+    digits = str(raw)
+    if not decimals:
+        return digits
+    digits = digits.zfill(decimals + 1)
+    return digits[:-decimals] + "." + digits[-decimals:]
 
 def chain_state(chain, address):
     # Get an observed block, then pin every state read to it.
@@ -259,10 +264,10 @@ def inspect_token(chain, address):
     return out
 
 def execute_tool(name, arguments):
-    if not isinstance(arguments, dict):
+    if not isinstance(name, str) or not isinstance(arguments, dict):
         return {"error": "invalid arguments"}
     chain = arguments.get("chain")
-    if chain not in CHAINS:
+    if not isinstance(chain, str) or chain not in CHAINS:
         return {"error": "Choose the explicit chain: polygon, ethereum, base, bsc."}
     field = "tx_hash" if name == "inspect_transaction" else "address"
     target = arguments.get(field)
