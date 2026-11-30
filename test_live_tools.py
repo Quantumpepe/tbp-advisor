@@ -17,19 +17,37 @@ class LiveToolsTests(unittest.TestCase):
         with patch.object(t, "request_json", return_value=[{"id": 0, "result": "0x1"}]):
             self.assertIn("error", t.rpc("polygon", []))
 
-    def test_pinned_block_and_lp(self):
-        owner = "0x" + "0"*64
-        with patch.object(t, "rpc", side_effect=[
-            {"results": ["0x123"]},
-            {"results": ["0x6000", owner, "0x64", "0x2", "0x19", "0x0", "0x64", "0x5a", "0x0"]}
-        ]) as rpc:
-            result = t.chain_state("polygon", t.TBP)
-            self.assertEqual(result["block"], 291)
-            self.assertEqual(result["total_supply_tokens"], "1.00")
-            self.assertEqual(result["owner_call"], "0x" + "0"*40)
-            self.assertEqual(result["configured_tbp_lp"]["dead_plus_zero_percent"], "90.0000")
-            self.assertEqual(result["token_burn_addresses"]["outside_these_addresses_tokens"], "0.75")
-            self.assertTrue(all(args[-1] == "0x123" for _, args in rpc.call_args.args[1]))
+    def test_pinned_block_and_v3_position(self):
+        def word(n):
+            return format(n, "064x")
+        def addr(a):
+            return "0x" + a[2:].zfill(64)
+        other = "0x" + "1"*40
+        factory = "0x" + "2"*40
+        position = "0x" + "".join([word(0), word(0), other[2:].zfill(64), t.TBP[2:].zfill(64), word(3000), word(0), word(0), word(100), word(0), word(0), word(0), word(0)])
+        receipt = {"status":"0x1", "logs":[{"address":t.TBP_NFT_MANAGER,"topics":["0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",addr(other),addr(t.DEAD),"0x"+word(t.TBP_NFT_ID)]}]}
+        values = [addr(t.DEAD),position,addr(other),addr(t.TBP),"0x"+word(3000),addr(factory),addr(factory),"0x64",receipt]
+        with patch.object(t,"rpc",side_effect=[{"results":["0x123"]},{"results":["0x6000",addr(t.ZERO),"0x64","0x2","0x19","0x0"]+values}]) as rpc:
+            out=t.chain_state("polygon",t.TBP)
+            self.assertEqual(out["block"],291)
+            self.assertEqual(out["token_burn_addresses"]["outside_these_addresses_tokens"],"0.75")
+            lp=out["configured_tbp_lp"]
+            self.assertTrue(lp["position_at_dead_with_liquidity"])
+            self.assertTrue(lp["historical_transfer_to_dead_verified"])
+            self.assertNotIn("dead_plus_zero_percent",lp)
+            self.assertTrue(all(args[-1]=="0x123" for method,args in rpc.call_args.args[1] if method!="eth_getTransactionReceipt"))
+        values[5]=addr(other)
+        self.assertFalse(t.v3_position_evidence(values)["position_at_dead_with_liquidity"])
+        self.assertIsNone(t.v3_position_evidence([])["position_at_dead_with_liquidity"])
+
+    def test_valuation_keeps_circulating_unknown(self):
+        state={"total_supply_tokens":"200","token_burn_addresses":{"outside_these_addresses_tokens":"175"}}
+        with patch.object(t,"chain_state",return_value=state), patch.object(t,"market_data",return_value={"price_usd":"0.1","fdv_reported":"17.5"}), patch.object(t,"security_data",return_value={}), patch.object(t,"verified_source",return_value={"abi_functions":["mint","transfer"]}):
+            out=t.inspect_token("polygon",t.TBP)
+            self.assertEqual(out["calculated_valuations"]["total_supply_times_price_usd"],"20.00")
+            self.assertEqual(out["calculated_valuations"]["outside_burn_addresses_times_price_usd"],"17.50")
+            self.assertIsNone(out["calculated_valuations"]["circulating_market_cap_usd"])
+            self.assertEqual(out["verified_source"]["abi_privileged_function_candidates"],["mint"])
 
     def test_missing_fields_unknown(self):
         with patch.object(t, "rpc", side_effect=[{"results":["0x123"]}, {"results":[None,None,None,None,None,None]}]):
