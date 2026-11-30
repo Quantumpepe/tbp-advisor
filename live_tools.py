@@ -11,6 +11,11 @@ import requests
 
 TBP = "0x50c40e03552a42fbe41b2507d522f56d7325d1f2"
 TBP_PAIR = "0x945c73101e11cc9e529c839d1d75648d04047b0b"
+TBP_NFT_MANAGER = "0xb7402ee99f0a008e461098ac3a27f4957df89a40"
+TBP_NFT_ID = 13862
+TBP_BURN_TX = "0x6cd24c5c4f8376961e21aa892b966329c09d4fa7490e699e1ce26765459ddf1a"
+DEAD = "0x" + "0"*36 + "dead"
+ZERO = "0x" + "0"*40
 CHAINS = {
     "polygon": (137, "polygon", "https://polygon-bor-rpc.publicnode.com", "https://polygonscan.com"),
     "ethereum": (1, "ethereum", "https://ethereum-rpc.publicnode.com", "https://etherscan.io"),
@@ -112,10 +117,18 @@ def chain_state(chain, address):
     ]
     check_lp = chain == "polygon" and address == TBP
     if check_lp:
+        # SushiSwap V3 position NFT, not fungible ERC-20 LP tokens.
+        arg = format(TBP_NFT_ID, "064x")
         methods += [
-            ("eth_call", [{"to": TBP_PAIR, "data": "0x18160ddd"}, block]),
-            ("eth_call", [{"to": TBP_PAIR, "data": "0x70a08231" + "0"*60 + "dead"}, block]),
-            ("eth_call", [{"to": TBP_PAIR, "data": "0x70a08231" + "0"*64}, block]),
+            ("eth_call", [{"to": TBP_NFT_MANAGER, "data": "0x6352211e" + arg}, block]),  # ownerOf
+            ("eth_call", [{"to": TBP_NFT_MANAGER, "data": "0x99fbab88" + arg}, block]),  # positions
+            ("eth_call", [{"to": TBP_PAIR, "data": "0x0dfe1681"}, block]),  # token0
+            ("eth_call", [{"to": TBP_PAIR, "data": "0xd21220a7"}, block]),  # token1
+            ("eth_call", [{"to": TBP_PAIR, "data": "0xddca3f43"}, block]),  # fee
+            ("eth_call", [{"to": TBP_PAIR, "data": "0xc45a0155"}, block]),  # factory
+            ("eth_call", [{"to": TBP_NFT_MANAGER, "data": "0xc45a0155"}, block]),
+            ("eth_call", [{"to": TBP_PAIR, "data": "0x1a686502"}, block]),  # in-range liquidity
+            ("eth_getTransactionReceipt", [TBP_BURN_TX]),
         ]
     result = rpc(chain, methods)
     if "error" in result:
@@ -137,15 +150,48 @@ def chain_state(chain, address):
         "note": "Balances at two burn addresses, not historical cumulative burns. Outside these addresses is NOT verified circulating supply."
     }
     if check_lp:
-        total, dead, zero = map(hexint, result["results"][6:9])
-        out["configured_tbp_lp"] = {
-            "pool": TBP_PAIR, "total_lp_raw": str(total) if total is not None else None,
-            "dead_address_lp_raw": str(dead) if dead is not None else None,
-            "zero_address_lp_raw": str(zero) if zero is not None else None,
-            "dead_plus_zero_percent": str((Decimal(dead + zero) / total * 100).quantize(Decimal("0.0001"))) if total and dead is not None and zero is not None and dead + zero <= total else None,
-            "note": "Only balances of these two addresses in the configured pool, not a lock or all-pool audit."
-        }
+        out["configured_tbp_lp"] = v3_position_evidence(result["results"][6:])
     return out
+
+def abi_words(value, count):
+    if not isinstance(value, str) or not re.fullmatch(r"0x[0-9a-fA-F]+", value) or len(value) != 2 + 64*count:
+        return None
+    return ["0x" + value[2+i*64:2+(i+1)*64] for i in range(count)]
+
+def v3_position_evidence(values):
+    owner, position, t0, t1, fee, factory, manager_factory, active, receipt = (list(values) + [None]*9)[:9]
+    owner = abi_address(owner)
+    words = abi_words(position, 12)
+    pool0, pool1, pool_factory, nft_factory = map(abi_address, (t0,t1,factory,manager_factory))
+    pool_fee = hexint(fee)
+    matches = None
+    liquidity = None
+    operator = None
+    if words:
+        pos0, pos1 = abi_address(words[2]), abi_address(words[3])
+        pos_fee = hexint(words[4])
+        operator = abi_address(words[1])
+        liquidity = hexint(words[7])
+        if all((pos0, pos1, pool0, pool1, pool_factory, nft_factory)) and None not in (pool_fee,pos_fee):
+            matches = (pos0,pos1,pos_fee,nft_factory) == (pool0,pool1,pool_fee,pool_factory) and TBP in (pool0,pool1)
+    transfer_verified = None
+    if isinstance(receipt, dict) and hexint(receipt.get("status")) == 1:
+        transfer_verified = False
+        for log in receipt.get("logs") or []:
+            topics = log.get("topics") or []
+            if str(log.get("address","")).lower() == TBP_NFT_MANAGER and len(topics)==4 and str(topics[0]).lower()=="0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef" and abi_address(topics[2])==DEAD and hexint(topics[3])==TBP_NFT_ID:
+                transfer_verified = True
+    return {"pool": TBP_PAIR, "type": "SushiSwap V3 NFT", "manager": TBP_NFT_MANAGER,
+            "nft_id": TBP_NFT_ID, "nft_owner": owner, "position_matches_pool": matches,
+            "position_liquidity_raw": str(liquidity) if liquidity is not None else None,
+            "position_operator": operator,
+            "nft_at_dead_address": owner == DEAD if owner else None,
+            "position_at_dead_with_liquidity": owner == DEAD and matches and liquidity > 0 if owner is not None and matches is not None and liquidity is not None else None,
+            "pool_active_liquidity_raw": str(hexint(active)) if hexint(active) is not None else None,
+            "historical_transfer_to_dead_verified": transfer_verified,
+            "historical_transfer_tx": "https://polygonscan.com/tx/" + TBP_BURN_TX,
+            "nft_explorer": "https://polygonscan.com/nft/" + TBP_NFT_MANAGER + "/" + str(TBP_NFT_ID),
+            "note": "Specific NFT position, not every position. Pool active liquidity is tick-dependent; cannot divide NFT liquidity by it to prove a burned percentage. No assertion of absolute irrecoverability."}
 
 def tbp_market_data():
     """Use the configured pool, already used by the price display and BuyBot."""
@@ -338,6 +384,25 @@ def inspect_token(chain, address):
                 out[name] = f.result()
             except Exception:
                 out[name] = {"error": "provider result unavailable"}
+    # Deterministic valuations: never relabel provider FDV or an assumed circulating supply.
+    state = out.get("on_chain") or {}
+    market = out.get("market") or {}
+    price = market.get("price_usd")
+    if price is None and market.get("top_pairs"):
+        price = market["top_pairs"][0].get("price_usd")
+    try:
+        p = Decimal(str(price))
+        supply = Decimal(str(state.get("total_supply_tokens")))
+        if p.is_finite() and supply.is_finite() and p > 0 and supply >= 0:
+            valuations = {"total_supply_times_price_usd": str((p*supply).quantize(Decimal("0.01"))),
+                          "circulating_market_cap_usd": None}
+            outside = (state.get("token_burn_addresses") or {}).get("outside_these_addresses_tokens")
+            if outside is not None:
+                valuations["outside_burn_addresses_times_price_usd"] = str((p*Decimal(outside)).quantize(Decimal("0.01")))
+            valuations["note"] = "Calculated using reported pool price and on-chain totalSupply, not necessarily max supply. Outside-burn valuation is not circulating market cap. Provider FDV may use a different supply basis."
+            out["calculated_valuations"] = valuations
+    except Exception:
+        pass
     return out
 
 def execute_tool(name, arguments):
@@ -408,8 +473,11 @@ def evidence_footer(result, german=False):
             lines.append(label("Ausserhalb beider Adressen (nicht Circulating Supply): ", "Outside both addresses (not circulating supply): ") + value(burn.get("outside_these_addresses_tokens")))
             lp = chain.get("configured_tbp_lp")
             if isinstance(lp, dict):
-                lines.append(label("LP-Anteil an Burn-Adressen: ", "LP share at burn addresses: ") + value(lp.get("dead_plus_zero_percent")) + (" %" if lp.get("dead_plus_zero_percent") is not None else ""))
-                lines.append(label("LP-Pool: ", "LP pool: ") + value(lp.get("pool")))
+                lines.append(label("V3-Liquiditäts-NFT: ", "V3 liquidity NFT: ") + value(lp.get("nft_id")) + " | ownerOf: " + value(lp.get("nft_owner")))
+                lines.append(label("Pool-Zuordnung: ", "Pool match: ") + value(lp.get("position_matches_pool")) + " | " + label("Positionsliquidität (raw): ", "Position liquidity (raw): ") + value(lp.get("position_liquidity_raw")))
+                lines.append(label("NFT an Dead-Adresse mit Liquidität: ", "NFT at dead address with liquidity: ") + value(lp.get("position_at_dead_with_liquidity")))
+                lines.append(label("Historische Transferbestätigung: ", "Historical transfer confirmed: ") + value(lp.get("historical_transfer_to_dead_verified")) + " | " + value(lp.get("historical_transfer_tx")))
+                lines.append(label("Gesamter LP-Burn-Anteil: nicht ermittelt; V3-NFT ist keine ERC-20-LP-Balance.", "Total LP burn share: unknown; a V3 NFT is not an ERC-20 LP balance."))
     market = data.get("market") or {}
     if market:
         for key, de_name, en_name in [
@@ -418,13 +486,21 @@ def evidence_footer(result, german=False):
             ("fdv_reported", "FDV USD", "FDV USD")]:
             if key in market:
                 source = (market.get("field_sources") or {}).get(key)
-                lines.append(label(de_name, en_name) + ": " + value(market[key]) + (" | " + source if source else ""))
+                lines.append(label(de_name, en_name) + ": " + value(market[key]))
         for provider, error in (market.get("provider_errors") or {}).items():
             lines.append(provider + ": " + str(error))
         if market.get("error"):
             lines.append(label("Marktdaten: ", "Market data: ") + str(market["error"]))
-        if market.get("source"):
-            lines.append(label("Marktdatenquelle: ", "Market source: ") + market["source"])
+        sources = list(dict.fromkeys((market.get("field_sources") or {}).values()))
+        if not sources and market.get("source"):
+            sources = [market["source"]]
+        for url in sources:
+            lines.append(label("Marktdatenquelle: ", "Market source: ") + url)
+    vals = data.get("calculated_valuations") or {}
+    if vals:
+        lines.append(label("Gesamtversorgung × Preis USD: ", "Total supply × price USD: ") + value(vals.get("total_supply_times_price_usd")))
+        lines.append(label("Ausserhalb Burn-Adressen × Preis USD (keine Market Cap): ", "Outside burn addresses × price USD (not market cap): ") + value(vals.get("outside_burn_addresses_times_price_usd")))
+        lines.append(label("Verifizierte Circulating Market Cap: nicht ermittelt.", "Verified circulating market cap: unknown."))
     security = data.get("security") or {}
     if security:
         lines.append("GoPlus: " + value(security.get("source")) + (" | " + str(security["error"]) if security.get("error") else ""))
@@ -471,7 +547,7 @@ audit, all holders/pools covered, or guaranteed safety. Never state "safe", "sec
 Describe a negative GoPlus flag only as "not flagged by GoPlus"; open source does not
 mean source independently retrieved. Only claim source retrieved if verified_source
 has verification and nonempty source text; distinguish provider verification flag.
-Do not describe unavailable owner() as renounced. Do not confuse token burn with LP burn.
+Do not describe unavailable owner() as renounced. Check the ABI for owner/getOwner, roles and privileged functions, and actual source excerpts for access modifiers, inheritance and mint paths; distinguish absence from incomplete review. For TBP V3 NFT #13862 use position_matches_pool, current nft_owner and position liquidity. Never infer whole-pool burn percentage from this position. Use calculated_valuations for arithmetic; provider FDV is separate. When inspecting a contract the backend appends measured values and URLs; give only concise interpretation, holder distribution if requested, source-code observations and unresolved risks, without repeating the numeric snapshot or URLs. Do not call the assessment positive/safe simply because flags are negative. Do not confuse token burn with LP burn.
 Use the RPC burn-address balance, not top holder data as proof. Never label total
 minus burn balances as circulating supply. Never use FDV as circulating market cap.
 For TBP market data use the direct pool fields with field_sources, not top_pairs.
