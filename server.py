@@ -15,7 +15,7 @@ from live_tools import TOOLS as LIVE_TOOLS, TOOL_INSTRUCTIONS, execute_tool as e
 
 BOT_NAME        = "TBP-AI"
 OPENAI_API_KEY  = os.environ.get("OPENAI_API_KEY", "").strip()
-OPENAI_MODEL    = os.environ.get("OPENAI_MODEL", "gpt-4o-mini").strip()
+OPENAI_MODEL    = os.environ.get("OPENAI_MODEL", "gpt-6-luna").strip() or "gpt-6-luna"
 
 # Telegram-Token fuer TBP
 TELEGRAM_TOKEN_TBP    = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
@@ -99,7 +99,7 @@ COMMUNICATION
 - Admit when project details are unknown. Never invent release dates, guaranteed profits, partnerships, audits or utilities.
 """
 
-TBP_PUBLIC_KB += "\n\nDETAILED EXPLANATION NOTES — NOT ADDITIONAL VERIFIED PROJECT CLAIMS\nSource boundary: the uploaded server_TBP_Chatbot_verbessert.py is the source for\nproject configuration and recorded project statements. No whitepaper, audit,\nroadmap publication, holder register or independent chain verification is supplied.\nThe following explains those records and the code; it must not imply new features.\n\nWHAT THE COMPONENTS ACTUALLY DO\n- The website sends questions to /ask. Telegram messages arrive at /telegram.\n  Both use the same OpenAI-backed answering function and project reference.\n  The configured default is gpt-4o-mini; OPENAI_MODEL can override it. This is\n  an API-based assistant, not evidence of a proprietary TBP foundation model.\n- A useful example: a newcomer asks about TBP, then asks what the buy bot does.\n  Explain the relevant tool and its practical use instead of repeating a slogan\n  about an ecosystem. Do not claim that using the assistant requires holding TBP:\n  this backend contains no token-balance or NFT-access check for asking questions.\n- Buy alerts report detected purchases from an external pool-trades service.\n  They can contain purchase USD value, token amount, quote amount shown as POL,\n  a shortened wallet, transaction link and market snapshot. The NEW marker comes\n  from this process's known-wallet set, not a full historical holder analysis.\n  Restarting the process clears in-memory state. Polling, source limits and\n  outages can miss trades; alerts do not prove demand quality or investment merit.\n- Moderation matches text against patterns and tracks strikes. It does not audit\n  contracts, inspect wallets, verify identities or detect all fraudulent messages.\n  Exact protection depends on configuration and Telegram permissions. Never\n  describe rule-based filters as autonomous AI security or a security guarantee.\n- Chat memory, interest notes and response counters are in process memory;\n  they are not permanent memory or a persistent user profile. Do not promise\n  remembering somebody across restarts or deployments.\n\nRESPONSE MODES AND COMMUNITY FUNCTIONS\n- /0 permits every voluntary response opportunity; /1 every third; /2 every tenth.\n  These are opportunity counters, not scheduled intervals or an exact count of\n  all posted messages. Other reply eligibility and cooldown rules still apply.\n  Commands, moderation, genuine questions and direct replies are not silenced.\n  The selected mode is global in this backend; counters are separate per chat.\n- /price and /stats request market information; /chart opens charts; /links gives\n  configured project destinations; /nfts gives NFT information; /rules and\n  /security explain group rules; /id shows the chat ID; /about and /dev describe\n  the project and development direction. Welcome, image captions,\n  automatic updates, idle messages and buy alerts are separate from AI replies.\n\nTOKENOMICS: EXPLAIN THE NUMBERS, NOT JUST THE LABELS\n- Recorded RPC snapshot at Polygon block 98242602 (2026-11-30): totalSupply 200 billion,\n  dead-address balance 25 billion, zero-address balance zero. 175 billion outside\n  those addresses is NOT independently verified circulating supply. Recheck live.\n  Historical owner allocation is not a current wallet balance.\n- A wallet allocation does not tell us whether tokens are locked, vested,\n  controlled by a particular person today or circulating. No allocation wallet,\n  vesting contract, unlock schedule or holder distribution is established here.\n- A market-cap estimate is price multiplied by a supply assumption. It is not\n  money deposited into the token, available exit liquidity or a price target.\n  Explain which supply is used when doing arithmetic; no invented current price.\n- The recorded 0% token-tax claim concerns token-level transfer taxation.\n  It does not mean swaps are free: network gas, venue fees, slippage and price\n  impact can still apply. No specific fee rate is established by this reference.\n\nLIQUIDITY AND CONTRACT CONTROL\n- A liquidity pool holds assets used for swaps. A larger trade relative to pool\n  depth can move the execution price. Slippage tolerance is a limit accepted by\n  the trader, not a guarantee of a particular price or protection from all loss.\n- Burning LP tokens, if verified, removes withdrawal rights represented by those\n  specific tokens. It does not prove every pool's liquidity is burned, eliminate\n  token selling, guarantee demand or establish the absence of contract flaws.\n- Renouncing ownership, if verified, relinquishes that particular owner role.\n  It does not by itself rule out other privileged roles, proxy upgrades or bugs.\n  No audit report is present. Never infer 'no backdoors' from an ownership claim.\n- Explain checks concretely when asked: exact chain and contract, verified source\n  and roles, LP-token holders and burn transactions, liquidity depth and holder\n  concentration. Only say these checks were performed if actual live tool results support them.\n\nNFTS AND POSSIBLE ACCESS UTILITY\n- The recorded tiers are Gold (USD 60) and Silver (USD 30), with the configured\n  mint URL. This is a recorded offer, not verified current price or availability.\n- There is no established edition size, NFT contract, mint network, tier-specific\n  access entitlement, royalty, guaranteed airdrop or reward schedule here.\n  In a Gold/Silver comparison, the documented distinction is the listed price;\n  do not invent premium access, multipliers, voting power or greater returns.\n- In general, an NFT represents an individually identifiable blockchain token.\n  Metadata can describe a collectible or membership. Owning it does not itself\n  grant copyright, permanent hosting, financial rewards or legal ownership of\n  everything depicted. Actual rights depend on explicit terms and implementation.\n- Access via NFTs would require a service to verify ownership and enforce an\n  entitlement. That is a possible design, not implemented access gating here.\n\nPOLYGON, BASE AND THE ROADMAP\n- Explain Polygon as the original deployment named in this configuration and\n  Base as a proposed expansion. Do not invent a Base contract or bridge URL.\n- A second-chain deployment needs decisions about supply representation,\n  liquidity, contracts, security and user experience. These are open design\n  questions in this reference, not an approved implementation plan.\n- A holder has no documented migration action to take based on this file.\n  Do not instruct users to bridge or exchange tokens for an unverified launch.\n- Separate delivered backend capabilities (assistant, alert logic, moderation)\n  from planned broader monitoring, token/NFT utility and dedicated infrastructure.\n  A roadmap records direction; it does not establish delivery dates or funding.\n- The voluntary commitment concept is exploratory. No deployed locking contract,\n  minimum duration, withdrawal rules, fee share or reward entitlement is provided.\n  Do not rename it staking or invent APY. If asked how it could work, label any\n  example explicitly as a hypothetical design, not TBP's announced rules.\n\nPRACTICAL HELP AND LIMITS\n- For buying: use the configured Polygon token and Sushi destination, select the\n  correct network, check the exact contract, have network gas and inspect the\n  quoted output/price impact before signing. No wallet access is needed from the\n  user to explain these steps. Never recommend arbitrary slippage or fund size.\n- For NFTs: use the configured mint page and verify its actual network, contract,\n  current terms and transaction before signing; these details are not supplied.\n- For a failed transaction, ask for the public error message and relevant chain\n  if needed. Never ask for a seed phrase, private key or authentication secret.\n- Partnerships, listings, team identities, funding, audit status, active-user\n  counts and deployment milestones are unknown unless stated in this reference.\n  A configured link is not proof of a current listing or functioning service.\n- If asked for today's price/news or a newly completed milestone in an AI answer,\n  use relevant live tools if available; otherwise say no verified live result. /price and /stats are the\n  backend's separate market-data routes. Do not pretend to browse or check a chain without actual tool results.\n"
+TBP_PUBLIC_KB += "\n\nDETAILED EXPLANATION NOTES — NOT ADDITIONAL VERIFIED PROJECT CLAIMS\nSource boundary: the uploaded server_TBP_Chatbot_verbessert.py is the source for\nproject configuration and recorded project statements. No whitepaper, audit,\nroadmap publication, holder register or independent chain verification is supplied.\nThe following explains those records and the code; it must not imply new features.\n\nWHAT THE COMPONENTS ACTUALLY DO\n- The website sends questions to /ask. Telegram messages arrive at /telegram.\n  Both use the same OpenAI-backed answering function and project reference.\n  The configured default is GPT-6 Luna; OPENAI_MODEL can override it. This is\n  an API-based assistant, not evidence of a proprietary TBP foundation model.\n- A useful example: a newcomer asks about TBP, then asks what the buy bot does.\n  Explain the relevant tool and its practical use instead of repeating a slogan\n  about an ecosystem. Do not claim that using the assistant requires holding TBP:\n  this backend contains no token-balance or NFT-access check for asking questions.\n- Buy alerts report detected purchases from an external pool-trades service.\n  They can contain purchase USD value, token amount, quote amount shown as POL,\n  a shortened wallet, transaction link and market snapshot. The NEW marker comes\n  from this process's known-wallet set, not a full historical holder analysis.\n  Restarting the process clears in-memory state. Polling, source limits and\n  outages can miss trades; alerts do not prove demand quality or investment merit.\n- Moderation matches text against patterns and tracks strikes. It does not audit\n  contracts, inspect wallets, verify identities or detect all fraudulent messages.\n  Exact protection depends on configuration and Telegram permissions. Never\n  describe rule-based filters as autonomous AI security or a security guarantee.\n- Chat memory, interest notes and response counters are in process memory;\n  they are not permanent memory or a persistent user profile. Do not promise\n  remembering somebody across restarts or deployments.\n\nRESPONSE MODES AND COMMUNITY FUNCTIONS\n- /0 permits every voluntary response opportunity; /1 every third; /2 every tenth.\n  These are opportunity counters, not scheduled intervals or an exact count of\n  all posted messages. Other reply eligibility and cooldown rules still apply.\n  Commands, moderation, genuine questions and direct replies are not silenced.\n  The selected mode is global in this backend; counters are separate per chat.\n- /price and /stats request market information; /chart opens charts; /links gives\n  configured project destinations; /nfts gives NFT information; /rules and\n  /security explain group rules; /id shows the chat ID; /about and /dev describe\n  the project and development direction. Welcome, image captions,\n  automatic updates, idle messages and buy alerts are separate from AI replies.\n\nTOKENOMICS: EXPLAIN THE NUMBERS, NOT JUST THE LABELS\n- Recorded RPC snapshot at Polygon block 98242602 (2026-11-30): totalSupply 200 billion,\n  dead-address balance 25 billion, zero-address balance zero. 175 billion outside\n  those addresses is NOT independently verified circulating supply. Recheck live.\n  Historical owner allocation is not a current wallet balance.\n- A wallet allocation does not tell us whether tokens are locked, vested,\n  controlled by a particular person today or circulating. No allocation wallet,\n  vesting contract, unlock schedule or holder distribution is established here.\n- A market-cap estimate is price multiplied by a supply assumption. It is not\n  money deposited into the token, available exit liquidity or a price target.\n  Explain which supply is used when doing arithmetic; no invented current price.\n- The recorded 0% token-tax claim concerns token-level transfer taxation.\n  It does not mean swaps are free: network gas, venue fees, slippage and price\n  impact can still apply. No specific fee rate is established by this reference.\n\nLIQUIDITY AND CONTRACT CONTROL\n- A liquidity pool holds assets used for swaps. A larger trade relative to pool\n  depth can move the execution price. Slippage tolerance is a limit accepted by\n  the trader, not a guarantee of a particular price or protection from all loss.\n- Burning LP tokens, if verified, removes withdrawal rights represented by those\n  specific tokens. It does not prove every pool's liquidity is burned, eliminate\n  token selling, guarantee demand or establish the absence of contract flaws.\n- Renouncing ownership, if verified, relinquishes that particular owner role.\n  It does not by itself rule out other privileged roles, proxy upgrades or bugs.\n  No audit report is present. Never infer 'no backdoors' from an ownership claim.\n- Explain checks concretely when asked: exact chain and contract, verified source\n  and roles, LP-token holders and burn transactions, liquidity depth and holder\n  concentration. Only say these checks were performed if actual live tool results support them.\n\nNFTS AND POSSIBLE ACCESS UTILITY\n- The recorded tiers are Gold (USD 60) and Silver (USD 30), with the configured\n  mint URL. This is a recorded offer, not verified current price or availability.\n- There is no established edition size, NFT contract, mint network, tier-specific\n  access entitlement, royalty, guaranteed airdrop or reward schedule here.\n  In a Gold/Silver comparison, the documented distinction is the listed price;\n  do not invent premium access, multipliers, voting power or greater returns.\n- In general, an NFT represents an individually identifiable blockchain token.\n  Metadata can describe a collectible or membership. Owning it does not itself\n  grant copyright, permanent hosting, financial rewards or legal ownership of\n  everything depicted. Actual rights depend on explicit terms and implementation.\n- Access via NFTs would require a service to verify ownership and enforce an\n  entitlement. That is a possible design, not implemented access gating here.\n\nPOLYGON, BASE AND THE ROADMAP\n- Explain Polygon as the original deployment named in this configuration and\n  Base as a proposed expansion. Do not invent a Base contract or bridge URL.\n- A second-chain deployment needs decisions about supply representation,\n  liquidity, contracts, security and user experience. These are open design\n  questions in this reference, not an approved implementation plan.\n- A holder has no documented migration action to take based on this file.\n  Do not instruct users to bridge or exchange tokens for an unverified launch.\n- Separate delivered backend capabilities (assistant, alert logic, moderation)\n  from planned broader monitoring, token/NFT utility and dedicated infrastructure.\n  A roadmap records direction; it does not establish delivery dates or funding.\n- The voluntary commitment concept is exploratory. No deployed locking contract,\n  minimum duration, withdrawal rules, fee share or reward entitlement is provided.\n  Do not rename it staking or invent APY. If asked how it could work, label any\n  example explicitly as a hypothetical design, not TBP's announced rules.\n\nPRACTICAL HELP AND LIMITS\n- For buying: use the configured Polygon token and Sushi destination, select the\n  correct network, check the exact contract, have network gas and inspect the\n  quoted output/price impact before signing. No wallet access is needed from the\n  user to explain these steps. Never recommend arbitrary slippage or fund size.\n- For NFTs: use the configured mint page and verify its actual network, contract,\n  current terms and transaction before signing; these details are not supplied.\n- For a failed transaction, ask for the public error message and relevant chain\n  if needed. Never ask for a seed phrase, private key or authentication secret.\n- Partnerships, listings, team identities, funding, audit status, active-user\n  counts and deployment milestones are unknown unless stated in this reference.\n  A configured link is not proof of a current listing or functioning service.\n- If asked for today's price/news or a newly completed milestone in an AI answer,\n  use relevant live tools if available; otherwise say no verified live result. /price and /stats are the\n  backend's separate market-data routes. Do not pretend to browse or check a chain without actual tool results.\n"
 
 # TBP Supply für grobe MC-Schätzung (nur Info, nicht kritisch)
 REFERENCE_TOTAL_SUPPLY = 200_000_000_000  # observed at block 98242602, not a max-supply proof
@@ -829,6 +829,62 @@ def _build_messages_from_ctx(system_msg: str, question: str, ctx_list):
     messages.append({"role": "user", "content": question})
     return messages
 
+def _reasoning_effort(question):
+    if re.search(r"\b(contract|smart.contract|sicherheit|security|sicherheits|risiko|risk|audit|honeypot|holder|liquidity|liquidit[aä]t|burn|ownership|owner|renounc|transaktion|transaction|rug.pull|scam|betrug|tokenomics|tokenomik)", question, re.I):
+        return "medium"
+    if re.search(r"\b(analys|vergleich|compare|explain|erkl[aä]r|blockchain|crypto|krypto|calculate|berechn|why|warum|wie funktioniert|how does)", question, re.I):
+        return "low"
+    return "none"
+
+
+def _responses_answer(client, messages, question):
+    effort = _reasoning_effort(question)
+    tools = [{"type": "function", **t["function"], "strict": True} for t in LIVE_TOOLS]
+    common = dict(model=OPENAI_MODEL, reasoning={"effort": effort},
+                  max_output_tokens={"none": 1800, "low": 3000, "medium": 5000}[effort],
+                  store=False, include=["reasoning.encrypted_content"])
+    started = time.monotonic()
+
+    def request_response(items, choice):
+        response = client.responses.create(input=items, tools=tools,
+                                           tool_choice=choice, parallel_tool_calls=False,
+                                           **common)
+        usage = getattr(response, "usage", None)
+        if usage is not None:
+            print("OpenAI usage:", effort, getattr(usage, "input_tokens", None),
+                  getattr(usage, "output_tokens", None), flush=True)
+        return response
+
+    resp = request_response(messages, "auto")
+    if resp.status != "completed":
+        print("OpenAI incomplete response:", resp.status, flush=True)
+        return None
+    calls = [item for item in resp.output if item.type == "function_call"]
+    evidence = ""
+    if calls:
+        followup = list(messages) + [
+            item.model_dump(mode="json", exclude_none=True) for item in resp.output
+        ]
+        for i, call in enumerate(calls):
+            try:
+                args = json.loads(call.arguments)
+                result = execute_live_tool(call.name, args) if i == 0 else {
+                    "error": "Only one live tool per answer; ask a follow-up."
+                }
+            except (ValueError, TypeError, AttributeError):
+                result = {"error": "Invalid tool request"}
+            if i == 0 and call.name == "inspect_token":
+                evidence = evidence_footer(result, german=is_de(question))
+            followup.append({"type": "function_call_output", "call_id": call.call_id,
+                             "output": json.dumps(result, ensure_ascii=False)})
+        resp = request_response(followup, "none")
+        if resp.status != "completed" or any(item.type == "function_call" for item in resp.output):
+            return None
+    print("OpenAI latency_ms:", round((time.monotonic() - started) * 1000), flush=True)
+    answer = (resp.output_text or "").strip()
+    return (answer + ("\n\n" + evidence if evidence else "")).strip() if answer else None
+
+
 def call_openai(question: str, context, mode: str = "tbp", channel: str = "tg",
                 response_instruction: str = ""):
     if not OPENAI_API_KEY:
@@ -885,45 +941,42 @@ Output plain text with short paragraphs and optional bullets; do not output HTML
         system_msg += "\nRESPONSE TASK:\n" + response_instruction
     messages = _build_messages_from_ctx(system_msg, question, context)
     try:
-        try:
-            from openai import OpenAI
-            client = OpenAI(api_key=OPENAI_API_KEY, timeout=25.0, max_retries=0)
+        from openai import OpenAI
+        client = OpenAI(api_key=OPENAI_API_KEY, timeout=25.0, max_retries=0)
+        if OPENAI_MODEL.startswith("gpt-6-luna"):
+            return _responses_answer(client, messages, question)
+        # Explicit legacy configuration during migration only.
+        if not OPENAI_MODEL.startswith("gpt-4o"):
+            print("OpenAI unsupported configured model family", flush=True)
+            return None
+        resp = client.chat.completions.create(
+            model=OPENAI_MODEL, messages=messages,
+            temperature=0.45, max_tokens=1800,
+            tools=LIVE_TOOLS, tool_choice="auto", parallel_tool_calls=False,
+        )
+        message = resp.choices[0].message
+        evidence = ""
+        if message.tool_calls:
+            messages.append(message.model_dump(exclude_none=True))
+            for i, call in enumerate(message.tool_calls):
+                try:
+                    args = json.loads(call.function.arguments)
+                    result = execute_live_tool(call.function.name, args) if i == 0 else {"error": "Only one live tool per answer; ask a follow-up."}
+                except (ValueError, TypeError, AttributeError):
+                    result = {"error": "Invalid tool request"}
+                if i == 0 and call.function.name == "inspect_token":
+                    evidence = evidence_footer(result, german=is_de(question))
+                messages.append({"role": "tool", "tool_call_id": call.id,
+                                 "content": json.dumps(result, ensure_ascii=False)})
             resp = client.chat.completions.create(
                 model=OPENAI_MODEL, messages=messages,
-                temperature=0.45, max_tokens=1800,
-                tools=LIVE_TOOLS, tool_choice="auto", parallel_tool_calls=False,
+                temperature=0.35, max_tokens=1800,
             )
-            message = resp.choices[0].message
-            evidence = ""
-            if message.tool_calls:
-                messages.append(message.model_dump(exclude_none=True))
-                for i, call in enumerate(message.tool_calls):
-                    try:
-                        args = json.loads(call.function.arguments)
-                        result = execute_live_tool(call.function.name, args) if i == 0 else {"error": "Only one live tool per answer; ask a follow-up."}
-                    except (ValueError, TypeError, AttributeError):
-                        result = {"error": "Invalid tool request"}
-                    if i == 0 and call.function.name == "inspect_token":
-                        evidence = evidence_footer(result, german=is_de(question))
-                    messages.append({"role": "tool", "tool_call_id": call.id,
-                                     "content": json.dumps(result, ensure_ascii=False)})
-                resp = client.chat.completions.create(
-                    model=OPENAI_MODEL, messages=messages,
-                    temperature=0.35, max_tokens=1800,
-                )
-            answer = (resp.choices[0].message.content or "").strip()
-            return (answer + ("\n\n" + evidence if evidence else "")).strip() or None
-        except ImportError:
-            import openai
-            openai.api_key = OPENAI_API_KEY
-            resp = openai.ChatCompletion.create(
-                model=OPENAI_MODEL, messages=messages,
-                temperature=0.45, max_tokens=1800, request_timeout=25,
-            )
-            return (resp["choices"][0]["message"]["content"] or "").strip() or None
+        answer = (resp.choices[0].message.content or "").strip()
+        return (answer + ("\n\n" + evidence if evidence else "")).strip() or None
     except Exception as exc:
-        # Do not log prompt content, secrets or response bodies.
-        print("OpenAI request failed:", type(exc).__name__)
+        print("OpenAI request failed:", type(exc).__name__,
+              "status=" + str(getattr(exc, "status_code", None)), flush=True)
         return None
 
 def clean_answer(s: str) -> str:
