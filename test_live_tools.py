@@ -113,11 +113,50 @@ class LiveToolsTests(unittest.TestCase):
         second=MagicMock(content="Checked block 123")
         client=MagicMock()
         client.chat.completions.create.side_effect=[MagicMock(choices=[MagicMock(message=first)]),MagicMock(choices=[MagicMock(message=second)])]
-        with patch.object(server,"OPENAI_API_KEY","test"), patch("openai.OpenAI",return_value=client), patch.object(server,"execute_live_tool",return_value={"block":123}) as execute:
+        with patch.object(server,"OPENAI_MODEL","gpt-4o-mini"), patch.object(server,"OPENAI_API_KEY","test"), patch("openai.OpenAI",return_value=client), patch.object(server,"execute_live_tool",return_value={"block":123}) as execute:
             self.assertEqual(server.call_openai("Check TBP contract",[]),"Checked block 123")
             execute.assert_called_once()
             self.assertEqual(client.chat.completions.create.call_count,2)
             self.assertEqual(client.chat.completions.create.call_args.kwargs["messages"][-1]["role"],"tool")
+
+
+    def test_luna_normal_answer_and_privacy(self):
+        client=MagicMock()
+        client.responses.create.return_value=MagicMock(status="completed", output=[], output_text="Hello!")
+        with patch.object(server,"OPENAI_MODEL","gpt-6-luna"), patch.object(server,"OPENAI_API_KEY","test"), patch("openai.OpenAI",return_value=client):
+            self.assertEqual(server.call_openai("Hello",[]),"Hello!")
+        args=client.responses.create.call_args.kwargs
+        self.assertEqual(args["reasoning"],{"effort":"none"})
+        self.assertFalse(args["store"])
+        self.assertFalse(args["parallel_tool_calls"])
+        self.assertTrue(args["tools"][0]["strict"])
+
+    def test_luna_tool_round_trip(self):
+        call=MagicMock(type="function_call",call_id="call1",arguments='{"chain":"polygon","address":"'+t.TBP+'"}')
+        call.name="inspect_token"
+        call.model_dump.return_value={"type":"function_call","call_id":"call1","name":"inspect_token","arguments":call.arguments}
+        reason=MagicMock(type="reasoning")
+        reason.model_dump.return_value={"type":"reasoning","encrypted_content":"opaque","summary":[]}
+        client=MagicMock()
+        client.responses.create.side_effect=[MagicMock(status="completed",output=[reason,call]),MagicMock(status="completed",output=[],output_text="Checked block 123")]
+        with patch.object(server,"OPENAI_MODEL","gpt-6-luna"), patch.object(server,"OPENAI_API_KEY","test"), patch("openai.OpenAI",return_value=client), patch.object(server,"execute_live_tool",return_value={"block":123}) as execute:
+            self.assertEqual(server.call_openai("Check TBP contract",[]),"Checked block 123")
+            execute.assert_called_once()
+        args=client.responses.create.call_args.kwargs
+        self.assertEqual(args["reasoning"],{"effort":"medium"})
+        self.assertEqual(args["tool_choice"],"none")
+        self.assertEqual(args["input"][-1]["call_id"],"call1")
+        self.assertEqual(args["input"][-3]["encrypted_content"],"opaque")
+
+    def test_luna_incomplete_is_not_an_answer(self):
+        client=MagicMock()
+        client.responses.create.return_value=MagicMock(status="incomplete", output=[],output_text="partial")
+        with patch.object(server,"OPENAI_MODEL","gpt-6-luna"), patch.object(server,"OPENAI_API_KEY","test"), patch("openai.OpenAI",return_value=client):
+            self.assertIsNone(server.call_openai("Hi",[]))
+
+    def test_reasoning_levels(self):
+        for question, effort in [("Hallo","none"),("Warum ist das so?","low"),("Pruefe Smart Contract","medium"),("Sicherheitsanalyse","medium")]:
+            self.assertEqual(server._reasoning_effort(question),effort)
 
 if __name__ == "__main__":
     unittest.main()
